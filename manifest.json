@@ -1,0 +1,45 @@
+{
+  "name": "Spese di Famiglia",
+  "short_name": "Spese",
+  "description": "Gestione intuitiva delle spese ricorrenti di famiglia, offline e installabile.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF7F2",
+  "theme_color": "#6B4AE6",
+  "lang": "it",
+  "dir": "ltr",
+  "categories": ["finance", "lifestyle", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Aggiungi spesa",
+      "short_name": "Aggiungi",
+      "description": "Inserisci rapidamente una nuova spesa ricorrente",
+      "url": "./index.html?azione=aggiungi",
+      "icons": [
+        { "src": "icons/icon-192.png", "sizes": "192x192" }
+      ]
+    }
+  ]
+}

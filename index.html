@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="chiaro">
+<head>
+  <meta charset="UTF-8" />
+  <!--
+    viewport-fit=cover permette all'app di estendersi sotto le "safe area"
+    (notch iPhone, gesture bar Android); poi nel CSS usiamo env(safe-area-inset-*)
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+
+  <title>Spese di Famiglia</title>
+  <meta name="description" content="Gestione intuitiva delle spese ricorrenti di famiglia — offline e installabile." />
+
+  <!-- Colore della barra di sistema (Android/Chrome) -->
+  <meta name="theme-color" content="#6B4AE6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#15121F" media="(prefers-color-scheme: dark)" />
+
+  <!-- Manifest per PWA (installabile su Android/iOS) -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Metadati iOS per esperienza "app" -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Spese" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="icons/favicon-64.png" />
+
+  <!-- Preconnect ai font per accelerarne il caricamento -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Applica subito il tema salvato, prima del primo rendering (no flash) -->
+  <script>
+    (function () {
+      try {
+        const t = localStorage.getItem("spese-famiglia-tema");
+        if (t) document.documentElement.setAttribute("data-tema", t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+
+<body>
+
+  <!-- =========================================================
+       HEADER (titolo + toggle tema)
+       ========================================================= -->
+  <header class="topbar">
+    <h1>
+      <img src="icons/favicon-64.png" alt="" class="logo" width="28" height="28" />
+      Spese di Famiglia
+    </h1>
+    <button class="btn-icona" id="btn-tema" aria-label="Cambia tema">
+      <i data-lucide="moon" id="icona-tema"></i>
+    </button>
+  </header>
+
+  <!-- =========================================================
+       CONTENUTO PRINCIPALE (cambia in base alla tab attiva)
+       ========================================================= -->
+  <main id="main">
+
+    <!-- TAB 1: HOME -->
+    <section class="pagina" data-pagina="home">
+      <!-- Card grande con il totale mensile -->
+      <div class="card-hero">
+        <div class="etichetta-hero">Totale mensile</div>
+        <div class="valore-hero" id="totale-mensile">€ 0,00</div>
+        <div class="sotto-hero" id="totale-annuale">€ 0,00 all'anno</div>
+      </div>
+
+      <!-- Due card affiancate: numero spese + prossima scadenza -->
+      <div class="doppia">
+        <div class="card">
+          <div class="etichetta">Spese attive</div>
+          <div class="valore" id="numero-spese">0</div>
+        </div>
+        <div class="card">
+          <div class="etichetta">Prossima</div>
+          <div class="valore" id="prossima-nome" style="font-size:16px">—</div>
+          <div class="sotto-valore" id="prossima-data">nessuna</div>
+        </div>
+      </div>
+
+      <!-- Filtri scorrevoli orizzontalmente -->
+      <div class="filtri" id="filtri"></div>
+
+      <!-- Lista delle spese -->
+      <section class="lista-spese" id="lista-spese"></section>
+    </section>
+
+    <!-- TAB 2: CALENDARIO (ordine cronologico per scadenza) -->
+    <section class="pagina nascosta" data-pagina="calendario">
+      <div class="titolo-pagina">Scadenze in ordine</div>
+      <section class="lista-spese" id="lista-calendario"></section>
+    </section>
+
+    <!-- TAB 3: STATISTICHE -->
+    <section class="pagina nascosta" data-pagina="statistiche">
+      <div class="titolo-pagina">Statistiche</div>
+
+      <div class="card-hero compatto">
+        <div class="etichetta-hero">Media giornaliera</div>
+        <div class="valore-hero" id="media-giornaliera">€ 0,00</div>
+        <div class="sotto-hero">sulla base del totale mensile</div>
+      </div>
+
+      <div class="grafico">
+        <h2>Spese per categoria</h2>
+        <div id="grafico-barre"></div>
+      </div>
+
+      <div class="grafico">
+        <h2>Top 5 spese più alte</h2>
+        <div id="top-spese"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: OPZIONI -->
+    <section class="pagina nascosta" data-pagina="opzioni">
+      <div class="titolo-pagina">Opzioni</div>
+
+      <button class="riga-opzione" id="opt-tema">
+        <i data-lucide="palette"></i>
+        <div class="testo-opzione">
+          <strong>Tema</strong>
+          <span id="testo-tema-attuale">Chiaro</span>
+        </div>
+        <i data-lucide="chevron-right" class="freccia"></i>
+      </button>
+
+      <button class="riga-opzione" id="opt-esporta">
+        <i data-lucide="download"></i>
+        <div class="testo-opzione">
+          <strong>Esporta dati</strong>
+          <span>Scarica un file JSON di backup</span>
+        </div>
+        <i data-lucide="chevron-right" class="freccia"></i>
+      </button>
+
+      <button class="riga-opzione" id="opt-importa">
+        <i data-lucide="upload"></i>
+        <div class="testo-opzione">
+          <strong>Importa dati</strong>
+          <span>Ripristina da un file JSON</span>
+        </div>
+        <i data-lucide="chevron-right" class="freccia"></i>
+      </button>
+      <input type="file" id="file-importa" accept="application/json" style="display:none" />
+
+      <button class="riga-opzione pericolo" id="opt-azzera">
+        <i data-lucide="trash-2"></i>
+        <div class="testo-opzione">
+          <strong>Azzera tutti i dati</strong>
+          <span>Cancella tutte le spese salvate</span>
+        </div>
+      </button>
+
+      <div class="piè-opzioni">
+        <p>Spese di Famiglia · versione 1.0</p>
+        <p id="stato-offline">Caricamento stato offline…</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       PULSANTE FLOTTANTE "+"
+       ========================================================= -->
+  <button class="fab" id="btn-aggiungi" aria-label="Aggiungi spesa">
+    <i data-lucide="plus"></i>
+  </button>
+
+  <!-- =========================================================
+       NAVIGAZIONE IN BASSO (bottom nav) — stile app nativa
+       ========================================================= -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="voce-nav attiva" data-pagina="home">
+      <i data-lucide="home"></i>
+      <span>Home</span>
+    </button>
+    <button class="voce-nav" data-pagina="calendario">
+      <i data-lucide="calendar-clock"></i>
+      <span>Scadenze</span>
+    </button>
+    <button class="voce-nav" data-pagina="statistiche">
+      <i data-lucide="bar-chart-3"></i>
+      <span>Stats</span>
+    </button>
+    <button class="voce-nav" data-pagina="opzioni">
+      <i data-lucide="settings"></i>
+      <span>Opzioni</span>
+    </button>
+  </nav>
+
+  <!-- =========================================================
+       MODALE (scivola dal basso su mobile, centrata su desktop)
+       ========================================================= -->
+  <div class="modale-sfondo" id="modale" aria-hidden="true">
+    <div class="modale" role="dialog" aria-modal="true">
+      <div class="maniglia"></div>
+      <h2 id="titolo-modale">Nuova spesa</h2>
+      <form id="form-spesa">
+        <input type="hidden" id="campo-id" />
+
+        <div class="campo">
+          <label for="campo-nome">Nome</label>
+          <input type="text" id="campo-nome" placeholder="es. Bolletta Enel" required autocomplete="off" />
+        </div>
+
+        <div class="campo">
+          <label for="campo-importo">Importo (€)</label>
+          <input type="number" id="campo-importo" placeholder="0,00" min="0" step="0.01" inputmode="decimal" required />
+        </div>
+
+        <div class="campo">
+          <label for="campo-categoria">Categoria</label>
+          <select id="campo-categoria" required>
+            <option value="bollette">Bollette (luce, gas, acqua, internet)</option>
+            <option value="abbonamenti">Abbonamenti</option>
+            <option value="casa">Mutuo, affitto, assicurazioni</option>
+            <option value="spesa">Spesa e trasporti</option>
+            <option value="medico">Spese mediche</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="campo-frequenza">Frequenza</label>
+          <select id="campo-frequenza" required>
+            <option value="settimanale">Settimanale</option>
+            <option value="mensile" selected>Mensile</option>
+            <option value="annuale">Annuale</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="campo-scadenza">Prossima scadenza</label>
+          <input type="date" id="campo-scadenza" required />
+        </div>
+
+        <div class="errore-form" id="errore-form">Controlla i campi compilati.</div>
+
+        <div class="azioni-modale">
+          <button type="button" class="btn btn-secondario" id="btn-annulla">Annulla</button>
+          <button type="submit" class="btn btn-primario" id="btn-salva">Salva</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notifica "toast" (per feedback veloci: salvato, eliminato, ecc.) -->
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+  <!-- Lucide Icons — caricato defer per non bloccare il rendering -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
